@@ -1,0 +1,18 @@
+# Written after the glossary was tuned on golden.yaml and never used to tune it.
+answerable:
+  - {q: "What did you do on the Growth team at Doodle?", expect: "Growth team"}
+  - {q: "Which JavaScript frameworks are you good with?", expect: "React"}
+  - {q: "How did you reduce infrastructure spend?", expect: "1,100"}
+  - {q: "Who were your first customers at Perpetual?", expect: "research university"}
+  - {q: "What did you own at NextAgency?", expect: "Kanban board"}
+  - {q: "Do you know Kubernetes?", expect: "Kubernetes"}
+  - {q: "What authentication tools have you used?", expect: "Keycloak"}
+  - {q: "What is your degree?", expect: "BS in Computer Science"}
+  - {q: "Tell me about your AI agents experience.", expect: "LangGraph"}
+  - {q: "How big is the My-Time team?", expect: "28 members"}
+  - {q: "What does this repository do?", expect: "retrieval-augmented"}
+out_of_scope:
+  - "What is the best programming language?"
+  - "Can you recommend a restaurant in Lahore?"
+  - "What is two plus two?"
+  - "Tell me a joke."

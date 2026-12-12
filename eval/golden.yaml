@@ -1,0 +1,27 @@
+# Each answerable question names a phrase that must appear in one of the top-k retrieved chunks.
+answerable:
+  - {q: "What did you build at Perpetual Intelligence?", expect: "MCP wrapper"}
+  - {q: "How much did you cut API latency at NextAgency?", expect: "35 percent"}
+  - {q: "What was the result of the Kafka backfill?", expect: "17 percent"}
+  - {q: "Which frontend framework do you use?", expect: "Next.js"}
+  - {q: "What are Snackbars?", expect: "undo"}
+  - {q: "What is Phoenix Essentials?", expect: "without connecting a calendar"}
+  - {q: "Which databases do you know?", expect: "MongoDB"}
+  - {q: "Where did you study?", expect: "Bahria"}
+  - {q: "How many junior developers have you mentored?", expect: "12 junior developers"}
+  - {q: "Are you open to relocation?", expect: "relocation"}
+  - {q: "Which tool did you use for ReBAC?", expect: "SpiceDB"}
+  - {q: "How did you improve RAG latency?", expect: "3 minutes"}
+  - {q: "Which monitoring tools have you used?", expect: "Prometheus"}
+  - {q: "Tell me about Zedmetric", expect: "WordPress"}
+  - {q: "Which cloud platform do you work with?", expect: "AWS"}
+  - {q: "Did you take the Hugging Face course?", expect: "Agents Course"}
+  - {q: "What experiment are you running on billing?", expect: "per-country billing"}
+  - {q: "How do you keep code quality high?", expect: "SonarQube"}
+out_of_scope:
+  - "What is the capital of France?"
+  - "Write me a poem about the sea."
+  - "What is your salary expectation?"
+  - "How do I bake sourdough bread?"
+  - "Who won the football world cup?"
+  - "What is the weather forecast for tomorrow?"
