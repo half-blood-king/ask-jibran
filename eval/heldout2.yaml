@@ -1,0 +1,22 @@
+# Written after the glossary and abstention rule were tuned on golden.yaml and heldout.yaml.
+# Never used for tuning. This is the realistic set.
+answerable:
+  - {q: "Which message broker has he worked with?", expect: "Kafka"}
+  - {q: "How was access control handled at Perpetual?", expect: "SpiceDB"}
+  - {q: "What was the outcome of the sign-up data problem?", expect: "17 percent"}
+  - {q: "Which experiments platform does he use?", expect: "GrowthBook"}
+  - {q: "What did he build with Rails?", expect: "Ruby on Rails"}
+  - {q: "How many developers did he mentor at NextAgency?", expect: "mentored 5"}
+  - {q: "Where did he go to university?", expect: "Bahria"}
+  - {q: "What is the test coverage target?", expect: "80 percent"}
+  - {q: "Who employs him?", expect: "CodingCops"}
+  - {q: "What AI frameworks has he used for agents?", expect: "LangGraph"}
+  - {q: "How fast did he make the page loads?", expect: "under 20 seconds"}
+  - {q: "When did he become a senior engineer at NextAgency?", expect: "February 2024"}
+out_of_scope:
+  - "What is the population of Karachi?"
+  - "Explain how a transformer model works."
+  - "Which laptop should I buy?"
+  - "What is his favourite food?"
+  - "Does he have a girlfriend?"
+  - "Translate hello into French."

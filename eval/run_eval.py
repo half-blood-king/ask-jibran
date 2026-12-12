@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from app.answer import build_answer  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.expand import expand_query  # noqa: E402
+from app.guardrails import check_input  # noqa: E402
 from app.ingest import build_chunks  # noqa: E402
 from app.retrieval import make_retriever  # noqa: E402
 
@@ -35,10 +36,14 @@ def evaluate(kind: str, min_score: float | None = None, data_dir: str | None = N
             rr += 1 / rank
     n = len(golden["answerable"])
 
-    abstained = sum(build_answer(expand_query(q), retriever.search(expand_query(q), K), min_score).abstained for q in golden["out_of_scope"])
-    answered = sum(
-        not build_answer(expand_query(item["q"]), retriever.search(expand_query(item["q"]), K), min_score).abstained for item in golden["answerable"]
-    )
+    def abstains(q: str) -> bool:
+        if not check_input(q).allowed:
+            return True
+        query = expand_query(q)
+        return build_answer(query, retriever.search(query, K), min_score, original_question=q, min_coverage=settings.min_coverage).abstained
+
+    abstained = sum(abstains(q) for q in golden["out_of_scope"])
+    answered = sum(not abstains(item["q"]) for item in golden["answerable"])
     m = len(golden["out_of_scope"])
     return {
         "retriever": kind,
@@ -51,7 +56,7 @@ def evaluate(kind: str, min_score: float | None = None, data_dir: str | None = N
 
 
 def main() -> None:
-    out = {name: [evaluate(kind, golden_file=name) for kind in ("tfidf", "lsa", "hybrid")] for name in ("golden.yaml", "heldout.yaml")}
+    out = {name: [evaluate(kind, golden_file=name) for kind in ("tfidf", "lsa", "hybrid")] for name in ("golden.yaml", "heldout.yaml", "heldout2.yaml")}
     print(json.dumps(out, indent=2))
 
 
