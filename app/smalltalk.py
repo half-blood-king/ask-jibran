@@ -79,8 +79,16 @@ def reply(question: str) -> tuple[str, str] | None:
     return None
 
 
+NAMED = re.compile(r"\b(gerfin|stk|jouzu|doodle|nextagency|perpetual|pentanova|zedmetric|kafka|ask\s+jibran)\b", _FLAGS)
+
+
 def rewrite(question: str) -> str:
-    """Append retrieval-friendly terms for loosely phrased questions."""
+    """Append retrieval-friendly terms for loosely phrased questions.
+
+    Questions that already name a project or company are left alone, since extra terms
+    would pull in unrelated chunks."""
+    if NAMED.search(question):
+        return question
     extra = [text for pattern, text in REWRITES if pattern.search(question)]
     return f"{question} {' '.join(extra)}".strip() if extra else question
 
