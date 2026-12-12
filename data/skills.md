@@ -1,5 +1,7 @@
 # Skills
 
+Main areas: AI engineering and full-stack engineering. DevOps is moderate. Experience is nearly 5 years, with 12 junior developers mentored.
+
 ## Frontend
 
 Next.js with the App Router, React, React Server Components, TypeScript, JavaScript, Apollo GraphQL, HTML and CSS.
@@ -16,7 +18,7 @@ RAG with ingestion, embeddings and pgvector retrieval, MCP servers, LLM guardrai
 
 PostgreSQL, MongoDB, Redshift, Redis and pgvector, including indexing and query optimization.
 
-## Cloud and DevOps
+## Cloud and DevOps (moderate area)
 
 AWS (ECS, Fargate, S3, SES, CloudWatch), Docker, Kubernetes, Helm, ArgoCD, Terraform, GitHub Actions, Prometheus, Grafana, Datadog and Cloudflare Workers.
 
