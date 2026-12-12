@@ -65,7 +65,7 @@ def build_answer(
     question: str,
     hits: list[Hit],
     min_score: float = 0.08,
-    max_sentences: int = 3,
+    max_sentences: int = 2,
     original_question: str | None = None,
     min_coverage: float = 0.4,
 ) -> Answer:
