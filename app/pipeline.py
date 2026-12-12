@@ -13,6 +13,8 @@ REFUSALS = {
     "empty_question": "Please type a question.",
     "question_too_long": "That question is too long. Please keep it short.",
     "control_characters": "That question contains characters I can't process.",
+    "personal_details": "I don't share personal contact or ID details here. Please use the contact links on the CV.",
+    "opinion_request": "I answer from the sources only, so I don't give opinions or recommendations. Ask about experience, projects or skills.",
     "prompt_injection": "I can only answer questions about the sources in this knowledge base.",
 }
 
@@ -41,7 +43,7 @@ class Pipeline:
         with trace.span("retrieve"):
             hits = self.retriever.search(query, s.top_k)
         with trace.span("answer"):
-            result = build_answer(query, hits, s.min_score)
+            result = build_answer(query, hits, s.min_score, original_question=question, min_coverage=s.min_coverage)
         text = redact_output(result.text, s.redact_phones)
         trace.emit(abstained=result.abstained, hits=len(hits), retriever=s.retriever)
         return {

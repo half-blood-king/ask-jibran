@@ -21,6 +21,17 @@ GLOSSARY: dict[str, str] = {
     "mentor": "mentored junior developers",
     "test": "Playwright SonarQube coverage",
     "pay": "billing Chargebee Stripe",
+    "reduc": "cut cost savings lowered improved",
+    "spend": "cost savings ECS AWS 1,100",
+    "cost": "savings ECS AWS 1,100 per month",
+    "cheap": "cost savings ECS",
+    "auth": "Keycloak SSO SCIM ReBAC SpiceDB",
+    "login": "Keycloak SSO",
+    "year": "nearly five years experience since April 2022",
+    "senior": "Senior Software Engineer promoted",
+    "framework": "React Next.js FastAPI Rails Spring Boot",
+    "queue": "Kafka Sidekiq",
+    "stream": "Kafka",
 }
 
 
@@ -28,3 +39,9 @@ def expand_query(question: str) -> str:
     words = re.findall(r"[a-z]+", question.lower())
     extra = [terms for stem, terms in GLOSSARY.items() if any(w.startswith(stem) for w in words)]
     return f"{question} {' '.join(extra)}".strip() if extra else question
+
+
+def glossary_words(question: str) -> set[str]:
+    """Question words that trigger a glossary entry (so they count as covered)."""
+    words = re.findall(r"[a-z]+", question.lower())
+    return {w for w in words if any(w.startswith(stem) for stem in GLOSSARY)}

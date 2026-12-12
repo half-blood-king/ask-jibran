@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
+from .expand import glossary_words
 from .retrieval import Hit
 
 ABSTAIN_TEXT = (
@@ -21,6 +22,32 @@ def tokens(text: str) -> set[str]:
     return {w.strip(".") for w in _WORD.findall(text.lower())} - ENGLISH_STOP_WORDS - {""}
 
 
+# Words that carry no topical signal for coverage (the subject is always Jibran).
+GENERIC = {
+    "jibran", "ali", "tell", "know", "used", "use", "work", "worked", "experience", "best", "good", "like",
+    "did", "does", "done", "many", "much", "tool", "tools", "thing", "things", "kind", "build", "built",
+    "own", "owned", "great", "recommend", "using", "get", "make", "made", "help", "helped", "role", "roles",
+}
+
+
+def _stem(word: str) -> str:
+    return word[:5]
+
+
+def coverage(question: str, hits: list[Hit]) -> tuple[float, int]:
+    """Share of the question's topical words that appear in the retrieved evidence."""
+    bridged = glossary_words(question)  # words the glossary can map to corpus vocabulary
+    q = {w for w in tokens(question) if w not in GENERIC and w not in bridged}
+    if not q:
+        return 1.0, 0
+    evidence: set[str] = set()
+    for h in hits:
+        evidence |= tokens(h.chunk.text) | tokens(h.chunk.heading)
+    stems = {_stem(w) for w in evidence}
+    matched = sum(1 for w in q if _stem(w) in stems)
+    return matched / len(q), len(q)
+
+
 @dataclass
 class Answer:
     text: str
@@ -28,8 +55,18 @@ class Answer:
     citations: list[dict] = field(default_factory=list)
 
 
-def build_answer(question: str, hits: list[Hit], min_score: float = 0.08, max_sentences: int = 3) -> Answer:
+def build_answer(
+    question: str,
+    hits: list[Hit],
+    min_score: float = 0.08,
+    max_sentences: int = 3,
+    original_question: str | None = None,
+    min_coverage: float = 0.4,
+) -> Answer:
     if not hits or hits[0].score < min_score:
+        return Answer(ABSTAIN_TEXT, True)
+    ratio, n = coverage(original_question or question, hits)
+    if n >= 2 and ratio < min_coverage:
         return Answer(ABSTAIN_TEXT, True)
 
     q_tokens = tokens(question)
