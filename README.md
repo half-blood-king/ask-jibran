@@ -47,7 +47,7 @@ curl -s -X POST localhost:8000/ask -H 'content-type: application/json' \
 Run the tests and the evaluation:
 
 ```bash
-python -m pytest -q          # 42 tests
+python -m pytest -q          # 44 tests
 python -m eval.run_eval      # retrieval quality, golden and held-out sets
 ```
 
@@ -57,7 +57,7 @@ python -m eval.run_eval      # retrieval quality, golden and held-out sets
 question
    |
    v
-[guardrails: length, control chars, prompt-injection patterns] --blocked--> refusal
+[guardrails: length, control chars, injection, personal-detail and opinion requests] --blocked--> refusal
    |
    v
 [query expansion: small domain glossary]
@@ -78,33 +78,32 @@ JSON response + one trace line (per-stage timings)
 | Retrieval | `app/retrieval.py` | TF-IDF, LSA (dense, no downloads) and hybrid fusion behind one `Retriever` interface |
 | Query expansion | `app/expand.py` | Glossary that bridges vocabulary gaps ("databases" to "PostgreSQL, MongoDB") |
 | Answering | `app/answer.py` | Picks sentences by overlap with the question, cites chunks, abstains below a threshold |
-| Guardrails | `app/guardrails.py` | Input checks and output redaction (pure functions) |
+| Guardrails | `app/guardrails.py` | Input checks (length, injection, personal-detail and opinion requests) and output redaction |
 | Tracing | `app/tracing.py` | JSON log line per request with `guard`, `retrieve`, `answer` timings |
 | API | `app/server.py` | Starlette app, sliding-window rate limiter, one-page UI |
 
 ## Evaluation
 
-`eval/golden.yaml` and `eval/heldout.yaml` hold questions with the phrase a correct retrieval must contain, plus out-of-scope questions that must be refused. Metrics: hit@4 (is the expected phrase in the top 4 chunks), MRR, and whether the service abstains correctly.
+`eval/golden.yaml`, `eval/heldout.yaml` and `eval/heldout2.yaml` hold questions with the phrase a correct retrieval must contain, plus out-of-scope questions that must be refused. Metrics: hit@4 (is the expected phrase in the top 4 chunks), MRR, the share of answerable questions that get an answer, and the share of out-of-scope questions that are refused (by the input guard, the score floor or the coverage rule).
 
-| Set | Retriever | hit@4 | MRR | Abstained when out of scope |
-|---|---|---|---|---|
-| golden (18 + 6) | TF-IDF | 1.00 | 0.94 | 1.00 |
-| golden | LSA | 1.00 | 1.00 | 1.00 |
-| golden | Hybrid | 1.00 | 0.97 | 1.00 |
-| held-out (11 + 4) | TF-IDF | 0.73 | 0.68 | 0.50 |
-| held-out | LSA | 0.73 | 0.68 | 0.50 |
-| held-out | Hybrid | 0.73 | 0.68 | 0.50 |
+| Set | Questions | hit@4 | MRR | Answered | Out of scope refused |
+|---|---|---|---|---|---|
+| golden (tuned on) | 18 + 6 | 1.00 | 0.94 | 1.00 | 1.00 |
+| heldout (used to fix failures) | 11 + 4 | 0.91 | 0.82 | 1.00 | 1.00 |
+| heldout2 (never tuned on) | 12 + 6 | 0.83 | 0.67 | 0.75 | 0.83 |
 
-**Read these honestly.**
+Hybrid retriever shown. **Read these honestly.**
 
-- The glossary in `app/expand.py` was tuned against the golden set, so the golden numbers are optimistic. The held-out set was written afterwards and never used for tuning. **The held-out row is the realistic one.**
-- The corpus is 27 chunks, so the three retrievers are not meaningfully different. Do not read the table as "hybrid is best".
-- Known failures on the held-out set: vocabulary gaps ("reduce spend" vs "cost", "authentication tools" vs "Keycloak"), the word "own" being dropped as a stop word, and out-of-scope questions that share a word with the corpus ("best programming **language**", "restaurant in **Lahore**") answering when they should abstain.
+- The glossary and the coverage rule were tuned on golden, and the failures in heldout were then fixed, so those two rows are optimistic. **heldout2 was written afterwards and is the realistic row.**
+- The corpus is 27 chunks, so the three retrievers score almost the same. Do not read the table as "hybrid is best".
+- The coverage rule (refuse when fewer than 40 percent of the question's topical words appear in the retrieved evidence; words the glossary bridges count as covered) trades recall for precision. At 0.6 every out-of-scope question in heldout2 is refused, but only 7 of 12 answerable ones are answered.
+- Known failures on heldout2: "message broker" does not map to Kafka, "employs" does not map to CodingCops, and "how fast ... page loads" misses the "under 20 seconds" sentence. A vocabulary-bridging step (real embeddings) is the proper fix, see the roadmap.
 
 ## Guardrails
 
 - **Prompt injection:** common override patterns ("ignore previous instructions", "reveal the system prompt", "you are now...") are refused. Pattern matching is a first line of defence, not a complete one.
-- **Abstention:** no answer when retrieval finds no evidence above `MIN_SCORE`.
+- **Abstention:** no answer when retrieval finds no evidence above `MIN_SCORE`, or when too few of the question's topical words appear in the evidence (`MIN_COVERAGE`).
+- **Personal details and opinions:** requests for phone, ID or address details, and "best/favourite/recommend" questions, are refused.
 - **Redaction:** phone numbers and national-ID-shaped numbers are masked in output.
 - **Rate limiting:** 30 requests per minute per client by default.
 - **Scope:** the service can only quote what is in `data/`. Review those files before publishing; do not put private data in them.
@@ -115,14 +114,15 @@ Replace the files in `data/` with your own markdown (use `#` and `##` headings; 
 
 ## Configuration
 
-Environment variables (see `.env.example`): `DATA_DIR`, `TOP_K`, `MIN_SCORE`, `MAX_QUESTION_CHARS`, `REDACT_PHONES`, `RATE_LIMIT_PER_MINUTE`, `RETRIEVER` (`tfidf`, `lsa` or `hybrid`).
+Environment variables (see `.env.example`): `DATA_DIR`, `TOP_K`, `MIN_SCORE`, `MIN_COVERAGE`, `MAX_QUESTION_CHARS`, `REDACT_PHONES`, `RATE_LIMIT_PER_MINUTE`, `RETRIEVER` (`tfidf`, `lsa` or `hybrid`).
 
 ## Roadmap
 
 - [ ] Replace LSA with real embeddings stored in PostgreSQL with pgvector (the `Retriever` interface is the swap point).
 - [ ] Generate answers with an LLM, constrained to the retrieved chunks, with a check that every claim is cited.
-- [ ] Larger held-out set and a stricter abstention rule (fraction of question terms covered by the evidence).
-- [ ] Deploy a public demo and add the link here.
+- [x] Abstention rule based on how much of the question the evidence covers.
+- [ ] Larger held-out set (heldout2 has only 12 + 6 questions).
+- [x] Live demo: https://ask-jibran-psi.vercel.app (Vercel free tier; the first request after idle can be slow).
 
 Design notes and trade-offs are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
