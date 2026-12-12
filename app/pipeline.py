@@ -45,12 +45,12 @@ class Pipeline:
             hits = self.retriever.search(query, s.top_k)
         with trace.span("answer"):
             result = build_answer(query, hits, s.min_score, original_question=question, min_coverage=s.min_coverage)
-        mode, citations, text = "extractive", result.citations, result.text
+        mode, provider, citations, text = "extractive", None, result.citations, result.text
         if not result.abstained and s.use_llm:
             with trace.span("llm"):
                 out = llm.generate(question, hits)
             if out:
-                text, cited = out
+                text, cited, provider = out
                 mode = "llm"
                 citations = [
                     {"id": h.chunk.id, "source": h.chunk.source, "heading": h.chunk.heading, "score": round(h.score, 3)}
@@ -58,11 +58,12 @@ class Pipeline:
                     if i in cited
                 ]
         text = redact_output(text, s.redact_phones)
-        trace.emit(abstained=result.abstained, hits=len(hits), retriever=s.retriever, mode=mode)
+        trace.emit(abstained=result.abstained, hits=len(hits), retriever=s.retriever, mode=mode, provider=provider)
         return {
             "answer": text,
             "abstained": result.abstained,
             "mode": mode,
+            "provider": provider,
             "blocked": None,
             "citations": citations,
             "latency_ms": trace.total_ms(),

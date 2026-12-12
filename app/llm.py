@@ -1,4 +1,4 @@
-"""Optional LLM answer step (Gemini, free tier). Standard library only.
+"""Optional LLM answer step with free-tier providers: Gemini, then Groq, then OpenRouter. Standard library only.
 
 The LLM never decides *whether* to answer: retrieval, guardrails and the coverage rule
 do that first. It only rewrites the retrieved passages into a short answer, and its
@@ -10,13 +10,23 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 
 from .retrieval import Hit
 
-ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-DEFAULT_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite")
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+DEFAULT_MODELS = {
+    "gemini": ("gemini-2.5-flash", "gemini-2.5-flash-lite"),
+    "groq": ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"),
+    "openrouter": ("meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"),
+}
+KEY_ENV = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+MODEL_ENV = {"gemini": "GEMINI_MODEL", "groq": "GROQ_MODEL", "openrouter": "OPENROUTER_MODEL"}
+ORDER = ("gemini", "groq", "openrouter")
 _CITE = re.compile(r"\[(\d+)\]")
 
 SYSTEM = (
@@ -33,46 +43,73 @@ def build_prompt(question: str, hits: list[Hit]) -> str:
     return f"Sources:\n{sources}\n\nQuestion: {question}\n\nAnswer:"
 
 
-def _call(model: str, api_key: str, prompt: str, timeout: float) -> str:
-    body = {
-        "systemInstruction": {"parts": [{"text": SYSTEM}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 300},
-    }
-    req = urllib.request.Request(
-        ENDPOINT.format(model=model),
-        data=json.dumps(body).encode(),
-        headers={"content-type": "application/json", "x-goog-api-key": api_key},
-        method="POST",
+def _post(url: str, headers: dict, body: dict, timeout: float) -> dict:
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json", **headers}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (fixed https hosts)
+        return json.load(resp)
+
+
+def _call(provider: str, model: str, api_key: str, prompt: str, timeout: float) -> str:
+    if provider == "gemini":
+        data = _post(
+            GEMINI_URL.format(model=model),
+            {"x-goog-api-key": api_key},
+            {
+                "systemInstruction": {"parts": [{"text": SYSTEM}]},
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.2, "maxOutputTokens": 300},
+            },
+            timeout,
+        )
+        return "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"]).strip()
+    url = GROQ_URL if provider == "groq" else OPENROUTER_URL
+    data = _post(
+        url,
+        {"authorization": f"Bearer {api_key}"},
+        {
+            "model": model,
+            "temperature": 0.2,
+            "max_tokens": 300,
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+        },
+        timeout,
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (fixed https host)
-        data = json.load(resp)
-    parts = data["candidates"][0]["content"]["parts"]
-    return "".join(p.get("text", "") for p in parts).strip()
+    return (data["choices"][0]["message"]["content"] or "").strip()
 
 
 def valid_citations(answer: str, n_sources: int) -> set[int]:
     return {int(m) for m in _CITE.findall(answer) if 1 <= int(m) <= n_sources}
 
 
-def generate(question: str, hits: list[Hit], api_key: str | None = None, timeout: float = 6.0) -> tuple[str, set[int]] | None:
-    """Return (answer, cited source numbers) or None to fall back to the extractive answer."""
-    api_key = api_key or os.environ.get("GEMINI_API_KEY")
-    if not api_key or not hits:
+def generate(question: str, hits: list[Hit], timeout: float = 5.0, budget: float = 7.0) -> tuple[str, set[int], str] | None:
+    """Try each configured provider in order. Return (answer, cited source numbers, provider) or None.
+
+    None means "use the extractive answer". A provider is skipped on any error (rate limit,
+    timeout, bad model name, uncited reply) and the next one is tried.
+    """
+    if not hits:
         return None
     prompt = build_prompt(question, hits)
-    models = [m for m in [os.environ.get("GEMINI_MODEL")] if m] or list(DEFAULT_MODELS)
-    for model in models:
-        try:
-            text = _call(model, api_key, prompt, timeout)
-        except urllib.error.HTTPError as e:
-            if e.code in (400, 404):  # unknown model name: try the next one
-                continue
-            return None
-        except Exception:
-            return None
-        cited = valid_citations(text, len(hits))
-        if not text or not cited:
-            return None
-        return text, cited
+    deadline = time.monotonic() + budget  # stay inside a 10 s serverless limit
+    for provider in ORDER:
+        api_key = os.environ.get(KEY_ENV[provider])
+        if not api_key:
+            continue
+        override = os.environ.get(MODEL_ENV[provider])
+        for model in ([override] if override else list(DEFAULT_MODELS[provider])):
+            remaining = deadline - time.monotonic()
+            if remaining < 1.0:
+                return None
+            try:
+                text = _call(provider, model, api_key, prompt, min(timeout, remaining))
+            except urllib.error.HTTPError as e:
+                if e.code in (400, 404):  # unknown model name: try the next model
+                    continue
+                break  # rate limit, auth or server error: next provider
+            except Exception:
+                break
+            cited = valid_citations(text, len(hits))
+            if text and cited:
+                return text, cited, provider
+            break  # reply ignored the citation rule: next provider
     return None
