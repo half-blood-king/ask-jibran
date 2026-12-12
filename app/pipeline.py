@@ -5,6 +5,7 @@ from .answer import ABSTAIN_TEXT, build_answer
 from .config import Settings
 from .expand import expand_query
 from .guardrails import check_input, redact_output
+from . import llm
 from .ingest import build_chunks
 from .retrieval import make_retriever
 from .tracing import Trace
@@ -44,13 +45,26 @@ class Pipeline:
             hits = self.retriever.search(query, s.top_k)
         with trace.span("answer"):
             result = build_answer(query, hits, s.min_score, original_question=question, min_coverage=s.min_coverage)
-        text = redact_output(result.text, s.redact_phones)
-        trace.emit(abstained=result.abstained, hits=len(hits), retriever=s.retriever)
+        mode, citations, text = "extractive", result.citations, result.text
+        if not result.abstained and s.use_llm:
+            with trace.span("llm"):
+                out = llm.generate(question, hits)
+            if out:
+                text, cited = out
+                mode = "llm"
+                citations = [
+                    {"id": h.chunk.id, "source": h.chunk.source, "heading": h.chunk.heading, "score": round(h.score, 3)}
+                    for i, h in enumerate(hits, 1)
+                    if i in cited
+                ]
+        text = redact_output(text, s.redact_phones)
+        trace.emit(abstained=result.abstained, hits=len(hits), retriever=s.retriever, mode=mode)
         return {
             "answer": text,
             "abstained": result.abstained,
+            "mode": mode,
             "blocked": None,
-            "citations": result.citations,
+            "citations": citations,
             "latency_ms": trace.total_ms(),
         }
 

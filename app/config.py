@@ -19,6 +19,7 @@ class Settings:
     max_question_chars: int = 500
     redact_phones: bool = True
     rate_limit_per_minute: int = 30
+    use_llm: bool = True  # only takes effect when GEMINI_API_KEY is set
     retriever: str = "hybrid"  # "tfidf", "lsa" or "hybrid"
 
     @classmethod
@@ -32,5 +33,6 @@ class Settings:
             max_question_chars=int(e.get("MAX_QUESTION_CHARS", cls.max_question_chars)),
             redact_phones=_bool(e.get("REDACT_PHONES"), cls.redact_phones),
             rate_limit_per_minute=int(e.get("RATE_LIMIT_PER_MINUTE", cls.rate_limit_per_minute)),
+            use_llm=_bool(e.get("USE_LLM"), cls.use_llm),
             retriever=e.get("RETRIEVER", cls.retriever),
         )
