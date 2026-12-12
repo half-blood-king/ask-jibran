@@ -47,7 +47,7 @@ curl -s -X POST localhost:8000/ask -H 'content-type: application/json' \
 Run the tests and the evaluation:
 
 ```bash
-python -m pytest -q          # 51 tests
+python -m pytest -q          # 54 tests
 python -m eval.run_eval      # retrieval quality, golden and held-out sets
 ```
 
@@ -101,9 +101,9 @@ Hybrid retriever shown. **Read these honestly.**
 
 ## LLM step (optional)
 
-Retrieval, guardrails and the coverage rule decide whether to answer. Only then, and only if `GEMINI_API_KEY` is set, `app/llm.py` sends the question and the numbered retrieved passages to Gemini with instructions to use only those sources and cite each sentence as [1], [2]. The reply is accepted only if it contains a valid citation; a missing key, a timeout, an API error or an uncited reply all fall back to the extractive answer. The response field `mode` says which path was used (`llm` or `extractive`). The key is read from the environment and is never stored in the repo. Set `USE_LLM=false` to disable the step.
+Retrieval, guardrails and the coverage rule decide whether to answer. Only then does `app/llm.py` try to rewrite the retrieved passages into a short answer with a free-tier model, using the numbered passages as the only source and requiring a citation like [1] on each sentence. Providers are tried in order, each only if its key is set: Gemini (`GEMINI_API_KEY`), Groq (`GROQ_API_KEY`), OpenRouter (`OPENROUTER_API_KEY`). A provider is skipped on a rate limit, timeout, auth error or an uncited reply, and the next one is tried; a total time budget of 7 seconds keeps it inside a serverless limit. If none succeeds, the extractive answer is returned, so the API never breaks because of a provider.
 
-The eval harness measures retrieval and abstention only; it does not grade LLM-written text.
+The response fields `mode` (`llm` or `extractive`) and `provider` say which path produced the answer. Keys are read from the environment and never stored in the repo. Models can be overridden with `GEMINI_MODEL`, `GROQ_MODEL` and `OPENROUTER_MODEL`; set `USE_LLM=false` to disable the step. The eval harness measures retrieval and abstention only; it does not grade LLM-written text.
 
 ## Guardrails
 
@@ -120,7 +120,7 @@ Replace the files in `data/` with your own markdown (use `#` and `##` headings; 
 
 ## Configuration
 
-Environment variables (see `.env.example`): `DATA_DIR`, `TOP_K`, `MIN_SCORE`, `MIN_COVERAGE`, `USE_LLM`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `MAX_QUESTION_CHARS`, `REDACT_PHONES`, `RATE_LIMIT_PER_MINUTE`, `RETRIEVER` (`tfidf`, `lsa` or `hybrid`).
+Environment variables (see `.env.example`): `DATA_DIR`, `TOP_K`, `MIN_SCORE`, `MIN_COVERAGE`, `USE_LLM`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, model overrides, `MAX_QUESTION_CHARS`, `REDACT_PHONES`, `RATE_LIMIT_PER_MINUTE`, `RETRIEVER` (`tfidf`, `lsa` or `hybrid`).
 
 ## Roadmap
 
