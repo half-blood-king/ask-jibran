@@ -80,3 +80,31 @@ def test_rate_limiter_window_slides():
     assert limiter.allow("b")
     now[0] = 61.0
     assert limiter.allow("a")
+
+
+def test_cors_headers_allow_portfolio_origin():
+    app = create_app(Settings())
+    sent = []
+    received = [{"type": "http.request", "body": b"", "more_body": False}]
+
+    async def receive():
+        return received.pop(0) if received else {"type": "http.disconnect"}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {
+        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "OPTIONS",
+        "path": "/ask", "raw_path": b"/ask", "query_string": b"", "root_path": "",
+        "scheme": "http", "server": ("test", 80), "client": ("1.2.3.4", 1000),
+        "headers": [
+            (b"origin", b"https://portfiolo-jibran.vercel.app"),
+            (b"access-control-request-method", b"POST"),
+            (b"access-control-request-headers", b"content-type"),
+        ],
+    }
+    asyncio.run(app(scope, receive, send))
+    start = next(m for m in sent if m["type"] == "http.response.start")
+    headers = {k.decode().lower(): v.decode() for k, v in start["headers"]}
+    assert start["status"] == 200
+    assert headers["access-control-allow-origin"] == "*"
