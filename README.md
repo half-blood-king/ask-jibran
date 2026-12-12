@@ -47,7 +47,7 @@ curl -s -X POST localhost:8000/ask -H 'content-type: application/json' \
 Run the tests and the evaluation:
 
 ```bash
-python -m pytest -q          # 44 tests
+python -m pytest -q          # 51 tests
 python -m eval.run_eval      # retrieval quality, golden and held-out sets
 ```
 
@@ -99,6 +99,12 @@ Hybrid retriever shown. **Read these honestly.**
 - The coverage rule (refuse when fewer than 40 percent of the question's topical words appear in the retrieved evidence; words the glossary bridges count as covered) trades recall for precision. At 0.6 every out-of-scope question in heldout2 is refused, but only 7 of 12 answerable ones are answered.
 - Known failures on heldout2: "message broker" does not map to Kafka, "employs" does not map to CodingCops, and "how fast ... page loads" misses the "under 20 seconds" sentence. A vocabulary-bridging step (real embeddings) is the proper fix, see the roadmap.
 
+## LLM step (optional)
+
+Retrieval, guardrails and the coverage rule decide whether to answer. Only then, and only if `GEMINI_API_KEY` is set, `app/llm.py` sends the question and the numbered retrieved passages to Gemini with instructions to use only those sources and cite each sentence as [1], [2]. The reply is accepted only if it contains a valid citation; a missing key, a timeout, an API error or an uncited reply all fall back to the extractive answer. The response field `mode` says which path was used (`llm` or `extractive`). The key is read from the environment and is never stored in the repo. Set `USE_LLM=false` to disable the step.
+
+The eval harness measures retrieval and abstention only; it does not grade LLM-written text.
+
 ## Guardrails
 
 - **Prompt injection:** common override patterns ("ignore previous instructions", "reveal the system prompt", "you are now...") are refused. Pattern matching is a first line of defence, not a complete one.
@@ -114,12 +120,13 @@ Replace the files in `data/` with your own markdown (use `#` and `##` headings; 
 
 ## Configuration
 
-Environment variables (see `.env.example`): `DATA_DIR`, `TOP_K`, `MIN_SCORE`, `MIN_COVERAGE`, `MAX_QUESTION_CHARS`, `REDACT_PHONES`, `RATE_LIMIT_PER_MINUTE`, `RETRIEVER` (`tfidf`, `lsa` or `hybrid`).
+Environment variables (see `.env.example`): `DATA_DIR`, `TOP_K`, `MIN_SCORE`, `MIN_COVERAGE`, `USE_LLM`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `MAX_QUESTION_CHARS`, `REDACT_PHONES`, `RATE_LIMIT_PER_MINUTE`, `RETRIEVER` (`tfidf`, `lsa` or `hybrid`).
 
 ## Roadmap
 
 - [ ] Replace LSA with real embeddings stored in PostgreSQL with pgvector (the `Retriever` interface is the swap point).
-- [ ] Generate answers with an LLM, constrained to the retrieved chunks, with a check that every claim is cited.
+- [x] Generate answers with an LLM constrained to the retrieved chunks (citation required, extractive fallback).
+- [ ] Check that each cited claim is actually supported by its source, and add LLM-answer evaluation.
 - [x] Abstention rule based on how much of the question the evidence covers.
 - [ ] Larger held-out set (heldout2 has only 12 + 6 questions).
 - [x] Live demo: https://ask-jibran-psi.vercel.app (Vercel free tier; the first request after idle can be slow).
