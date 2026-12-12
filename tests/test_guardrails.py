@@ -49,3 +49,10 @@ def test_phone_redaction_can_be_disabled_but_ids_never():
 def test_years_and_percentages_are_not_redacted():
     text = "From 2022 to 2025 he cut latency by 35 percent and cost by 1,100 dollars."
     assert redact_output(text) == text
+
+
+def test_personal_details_and_opinions_are_refused():
+    assert check_input("What is his phone number?").reason == "personal_details"
+    assert check_input("What is his CNIC?").reason == "personal_details"
+    assert check_input("What is the best programming language?").reason == "opinion_request"
+    assert check_input("Which databases has he used?").allowed

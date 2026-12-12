@@ -33,3 +33,14 @@ def test_sentences_keep_source_order():
     hits = [hit("Alpha matches query. Beta also matches query. Gamma matches query too.")]
     a = build_answer("query matches", hits, max_sentences=3)
     assert a.text.index("Alpha") < a.text.index("Beta") < a.text.index("Gamma")
+
+
+def test_low_coverage_question_abstains():
+    from app.config import Settings
+    from app.pipeline import Pipeline
+
+    p = Pipeline(Settings(data_dir="data"))
+    out = p.ask("Can you recommend a restaurant in Lahore?")
+    assert out["abstained"] is True
+    ok = p.ask("Which databases has he used?")
+    assert ok["abstained"] is False and ok["citations"]
