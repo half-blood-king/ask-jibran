@@ -5,7 +5,11 @@ import time
 from collections import defaultdict, deque
 from pathlib import Path
 
+import os
+
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
@@ -59,6 +63,12 @@ def create_app(settings: Settings | None = None) -> Starlette:
             return JSONResponse({"error": "question_must_be_a_string"}, status_code=422)
         return JSONResponse(pipeline.ask(question))
 
-    return Starlette(routes=[Route("/", index), Route("/health", health), Route("/ask", ask, methods=["POST"])])
+    # Read-only public Q&A over a public CV, so any origin may call it (set ALLOWED_ORIGINS to restrict).
+    origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
+    middleware = [Middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type"])]
+    return Starlette(
+        routes=[Route("/", index), Route("/health", health), Route("/ask", ask, methods=["POST"])],
+        middleware=middleware,
+    )
 
 
