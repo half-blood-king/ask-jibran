@@ -19,7 +19,13 @@ _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
 
 def tokens(text: str) -> set[str]:
-    return {w.strip(".") for w in _WORD.findall(text.lower())} - ENGLISH_STOP_WORDS - {""}
+    out: set[str] = set()
+    for w in _WORD.findall(text.lower()):
+        w = w.strip(".")
+        out.add(w)
+        if "." in w:  # "gerfin.net" also counts as "gerfin" and "net"; "node.js" stays whole too
+            out.update(part for part in w.split(".") if len(part) > 2)
+    return out - ENGLISH_STOP_WORDS - {""}
 
 
 # Words that carry no topical signal for coverage (the subject is always Jibran).

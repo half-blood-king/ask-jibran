@@ -5,7 +5,7 @@ from .answer import ABSTAIN_TEXT, build_answer
 from .config import Settings
 from .expand import expand_query
 from .guardrails import check_input, redact_output
-from . import llm
+from . import llm, smalltalk
 from .ingest import build_chunks
 from .retrieval import make_retriever
 from .tracing import Trace
@@ -40,6 +40,20 @@ class Pipeline:
                 "citations": [],
                 "latency_ms": trace.total_ms(),
             }
+        talk = smalltalk.reply(question)
+        if talk:
+            intent, text = talk
+            trace.emit(smalltalk=intent)
+            return {
+                "answer": text,
+                "abstained": False,
+                "mode": "smalltalk",
+                "provider": None,
+                "blocked": None,
+                "citations": [],
+                "latency_ms": trace.total_ms(),
+            }
+        question = smalltalk.rewrite(question)
         query = expand_query(question)
         with trace.span("retrieve"):
             hits = self.retriever.search(query, s.top_k)

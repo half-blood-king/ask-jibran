@@ -18,7 +18,7 @@ PERSONAL = re.compile(
     r"\b(phone|mobile|whatsapp|cnic|passport|home address|date of birth|dob|national id|id number)\b", re.IGNORECASE
 )
 
-OPINION = re.compile(r"\b(best|favou?rite|recommend\w*|which is better|should i)\b", re.IGNORECASE)
+OPINION = re.compile(r"\b(best(?!\s+(at|known|work|project|skill|result|achievement))|favou?rite|recommend\w*|which is better|should i)\b", re.IGNORECASE)
 
 PHONE = re.compile(r"(?<!\w)\+?\d[\d\s().-]{8,}\d(?!\w)")
 NATIONAL_ID = re.compile(r"\b\d{5}-\d{7}-\d\b")
