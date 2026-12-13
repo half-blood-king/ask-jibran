@@ -43,6 +43,8 @@ REWRITES: list[tuple[re.Pattern, str]] = [
      "Contact details portfolio site GitHub profile half-blood-king reach out roles email jibrann.ali@gmail.com"),
     (re.compile(r"\b(role|job|position|title|designation|works?\s+(at|for|as)|working\s+(at|on|as)|employer|company|currently|right\s+now|these\s+days|present)\b", _FLAGS),
      "Senior Software Engineer Doodle May 2026 to present current role"),
+    (re.compile(r"\b(why\s+(hire|should\s+we|choose|pick)|hire\s+(him|jibran)|pitch|selling\s+point|value\s+(he|jibran)|what\s+makes\s+(him|jibran)|stand\s+out|worth\s+hiring)\b", _FLAGS),
+     "Why hire him ships with guardrails measures results daily production deploys mentored lead engineer"),
     (re.compile(r"\b(lead(er|ership)?|manage[sd]?|team\s+size|manager)\b", _FLAGS),
      "led mentored junior developers AI team frontend module leadership"),
     (re.compile(r"\b(projects?|portfolio|work\s+samples?|built|links?|urls?|demo|live\s+sites?|products?)\b", _FLAGS),
