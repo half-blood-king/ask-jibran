@@ -41,6 +41,8 @@ REWRITES: list[tuple[re.Pattern, str]] = [
      "based in Lahore Pakistan"),
     (re.compile(r"\b(contact|reach|get\s+in\s+touch|email|e-mail|linkedin|github|portfolio|talk\s+to\s+(him|jibran)|message\s+him)\b", _FLAGS),
      "Contact details portfolio site GitHub profile half-blood-king reach out roles email jibrann.ali@gmail.com"),
+    (re.compile(r"\b(when|date)\b.*\b(growth|join|joined|start|started|promoted)\b|\b(growth)\b.*\b(when|since|start|date)\b", _FLAGS),
+     "Senior Full-Stack Engineer Growth team from 15 October 2026 Doodle"),
     (re.compile(r"\b(role|job|position|title|designation|works?\s+(at|for|as)|working\s+(at|on|as)|employer|company|currently|right\s+now|these\s+days|present)\b", _FLAGS),
      "Senior Software Engineer Doodle May 2026 to present current role"),
     (re.compile(r"\b(why\s+(hire|should\s+we|choose|pick)|hire\s+(him|jibran)|pitch|selling\s+point|value\s+(he|jibran)|what\s+makes\s+(him|jibran)|stand\s+out|worth\s+hiring)\b", _FLAGS),
