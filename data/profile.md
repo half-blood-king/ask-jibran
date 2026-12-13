@@ -17,3 +17,7 @@ Contact: email jibrann.ali@gmail.com, or the portfolio site and the GitHub profi
 ## What pi-shaped means
 
 Pi-shaped means two deep specialities with a broad base. For Jibran the two legs are AI engineering and full-stack engineering, and the broad bar includes DevOps at a moderate level, databases (PostgreSQL, Redis, MongoDB) and mentoring. By the numbers: nearly 5 years of experience, 3 companies since 2022, 12 junior developers mentored, 20,000 users on the platform he built at Perpetual Intelligence and 30 million monthly users on Doodle.
+
+## Why hire him
+
+Short version: teams can sleep well because he ships with guardrails and measures what he builds. He deploys to production daily behind SonarQube, CodeRabbit and an 80 percent coverage gate. He cut page loads from 1-2 minutes to under 20 seconds at Doodle and chat latency from 3 minutes to under 40 seconds at Perpetual Intelligence. He builds for the business as well as the code: a referral system, a per-country billing experiment on Chargebee, onboarding completion up 7 percent and about 1,100 dollars a month saved on infrastructure. He is lead engineer on three client products, and he has mentored 12 junior developers.

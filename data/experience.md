@@ -1,6 +1,6 @@
 # Doodle (May 2026 to present)
 
-At Doodle, a scheduling platform used by 30 million people every month, Jibran worked first as a Senior Frontend Engineer (May to October 2026) and then as a Senior Full-Stack Engineer on the Growth team (from October 2026). He is employed by the software consultancy CodingCops and embedded with the Doodle team.
+At Doodle, a scheduling platform used by 30 million people every month, Jibran worked first as a Senior Frontend Engineer (May to October 2026) and then as a Senior Full-Stack Engineer on the Growth team (from 15 October 2026). He is employed by the software consultancy CodingCops and embedded with the Doodle team.
 
 ## My-Time and frontend work
 
